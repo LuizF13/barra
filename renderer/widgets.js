@@ -429,4 +429,5 @@
   api.on('media:art', (a) => { if (a && a.id) { S.arts.set(a.id, a); update('media'); if (isOpen('media')) paintMediaPanel(); } });
   api.on('weather', (w) => { S.weather = w; update('weather'); });
   void placePop; void tipFor;
+  window.Bar.rerender();
 })();

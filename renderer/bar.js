@@ -477,5 +477,7 @@
 
   api.config.get().then((r) => { if (r.ok) applyConfig(r.data); });
 
-  window.Bar = { api, S, I, esc, ITEMS, els, update, afterLayout, openPop, closePop, placePop, menu, button, tipFor, showTip, hideTip, iconFor, scheduleHit, isOpen: (k) => !!popState && popState.key === k };
+  // widgets.js chama isto quando termina de carregar (os itens dele ainda não existiam no primeiro desenho).
+  function rerender() { lastZones = ''; if (S.cfg) applyConfig(S.cfg); }
+  window.Bar = { rerender, api, S, I, esc, ITEMS, els, update, afterLayout, openPop, closePop, placePop, menu, button, tipFor, showTip, hideTip, iconFor, scheduleHit, isOpen: (k) => !!popState && popState.key === k };
 })();

@@ -51,7 +51,7 @@ class Bridge extends EventEmitter {
     p.on('error', () => {});
     p.on('exit', (code) => {
       if (this.proc === p) this.proc = null;
-      if (process.env.BARRA_DEBUG && err) console.log(`[${this.file}]`, err);
+      if (process.env.BARRA_DEBUG && err) require('fs').appendFileSync(process.env.BARRA_DEBUG, `[${this.file}] ${err}\n`);
       this.emit('exit', code);
       if (this.stopped) return;
       // Caiu? Volta sozinha, esperando um pouco mais a cada tentativa.

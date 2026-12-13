@@ -27,7 +27,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   // Abrir o app de novo (atalho, menu Iniciar) mostra as configurações.
-  app.on('second-instance', () => openSettings());
+  // Abrir de novo mostra as configurações; "Barra.exe --quit" fecha a Barra (devolvendo a barra do Windows).
+  app.on('second-instance', (e, argv) => { if (argv.includes('--quit')) app.quit(); else openSettings(); });
 }
 app.setAppUserModelId('app.leve.barra');
 
@@ -49,7 +50,8 @@ function startGuard() {
   const guard = unpacked('guard.ps1');
   const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command',
     "Start-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"' + $env:BARRA_GUARD + '\" ' + $env:BARRA_PID)"],
-  { windowsHide: true, detached: true, stdio: 'ignore', env: { ...process.env, BARRA_GUARD: guard, BARRA_PID: String(process.pid), BARRA_FLAG: FLAG() } });
+  // (sem "detached": com ele o PowerShell intermediário nem chega a rodar.)
+  { windowsHide: true, stdio: 'ignore', env: { ...process.env, BARRA_GUARD: guard, BARRA_PID: String(process.pid), BARRA_FLAG: FLAG() } });
   p.on('error', () => {});
   p.unref();
 }
@@ -91,7 +93,8 @@ sh.on('wall', (w) => { wall.setInfo(w); pushWall(); });
 sh.on('work', () => {});
 sh.on('tray', (hidden) => {
   state.trayHidden = !!hidden;
-  if (!hidden) clearFlag();
+  // A marca segue o último estado confirmado pela ponte (as respostas chegam na ordem dos pedidos).
+  if (hidden) writeFlag(); else clearFlag();
   broadcast('trayState', state.trayHidden);
 });
 sh.on('fs', (on) => { state.fs = !!on; applyFullscreen(); });
@@ -108,7 +111,8 @@ sh.on('icon', (r) => {
 // Esconde (ou devolve) a barra do Windows conforme a configuração.
 function applyTaskbar(force) {
   const cfg = config();
-  const want = cfg.enabled && barReady;
+  // BARRA_NOHIDE (só no modo de teste): mostra a barra nova sem esconder a do Windows.
+  const want = cfg.enabled && barReady && !(DEV && process.env.BARRA_NOHIDE);
   if (want) {
     writeFlag();
     sh.send('reserve ' + reservePx());
@@ -221,6 +225,7 @@ function createBar() {
   barWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   barWin.webContents.on('will-navigate', (e) => e.preventDefault());
   barWin.on('close', (e) => { if (!quitting) e.preventDefault(); });
+  if (DEV && process.env.BARRA_DEBUG) barWin.webContents.on('console-message', (e) => fs.appendFileSync(process.env.BARRA_DEBUG, `[${e.level}] ${e.message} (${e.sourceId}:${e.lineNumber})\n`));
   barWin.on('blur', () => sendBar('bar:blur'));
   // Desligar o PC ou sair da conta do Windows: devolve a barra na hora.
   barWin.on('session-end', () => { sh.send('hide 0'); });
@@ -307,13 +312,19 @@ ipcMain.on('bar:focus', (_e, on) => {
 });
 
 // ---------- Configurações ----------
+// Traz a janela para a frente de verdade: o Windows não deixa um app em segundo plano roubar
+// o foco, então a ponte usa o mesmo truque de quando você clica num app da barra.
+function bringFront(win) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.moveTop();
+  win.focus();
+  const h = hwndOf(win);
+  if (h) sh.send('act ' + h);
+}
 function openSettings() {
-  if (settingsWin && !settingsWin.isDestroyed()) {
-    if (settingsWin.isMinimized()) settingsWin.restore();
-    settingsWin.show();
-    settingsWin.focus();
-    return;
-  }
+  if (settingsWin && !settingsWin.isDestroyed()) { bringFront(settingsWin); return; }
   settingsWin = new BrowserWindow({
     width: 680,
     height: 820,
@@ -329,7 +340,9 @@ function openSettings() {
   });
   settingsWin.removeMenu();
   settingsWin.loadFile(path.join(ROOT, 'renderer', 'settings.html'));
-  settingsWin.once('ready-to-show', () => settingsWin.show());
+  settingsWin.once('ready-to-show', () => bringFront(settingsWin));
+  settingsWin.webContents.on('did-finish-load', () => sendSettings('accent', accent()));
+  if (DEV && process.env.BARRA_DEBUG) settingsWin.webContents.on('console-message', (e) => fs.appendFileSync(process.env.BARRA_DEBUG, `[config ${e.level}] ${e.message} (${e.sourceId}:${e.lineNumber})\n`));
   settingsWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   settingsWin.webContents.on('will-navigate', (e) => e.preventDefault());
   settingsWin.on('closed', () => { settingsWin = null; });
@@ -584,9 +597,11 @@ app.whenReady().then(async () => {
   applyWidgets();
   setupUpdater();
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => setTimeout(placeBar, 300));
-  systemPreferences.on('accent-color-changed', () => sendBar('accent', accent()));
+  systemPreferences.on('accent-color-changed', () => broadcast('accent', accent()));
   if (process.argv.includes('--settings') || (DEV && process.env.BARRA_SETTINGS_SHOT)) openSettings();
   apps.installedApps().catch(() => {}); // prepara a lista em segundo plano
+  // Só no modo de teste: BARRA_QUIT_AFTER=ms fecha a Barra sozinha (pelo caminho normal de sair).
+  if (DEV && process.env.BARRA_QUIT_AFTER) setTimeout(() => app.quit(), Number(process.env.BARRA_QUIT_AFTER));
 });
 
 app.on('window-all-closed', (e) => e.preventDefault());

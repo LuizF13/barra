@@ -10,8 +10,12 @@ try { (Get-Process -Id $AppPid -ErrorAction Stop).WaitForExit() } catch {}
 Start-Sleep -Milliseconds 400
 # O arquivo-marca existe enquanto a barra do Windows está escondida pela Barra.
 if ($flag -and (Test-Path -LiteralPath $flag)) {
-  [BarraShell.Bar]::ShowTray()
-  Start-Sleep -Milliseconds 100
+  # Repete por uns segundos: se a ponte ainda estiver fechando, ela não esconde de novo depois.
+  for ($i = 0; $i -lt 8; $i++) {
+    [BarraShell.Bar]::ShowTray()
+    if ($i -eq 0) { Start-Sleep -Milliseconds 100; [BarraShell.Bar]::RestoreBottom() }
+    Start-Sleep -Milliseconds 400
+  }
   [BarraShell.Bar]::RestoreBottom()
   Remove-Item -LiteralPath $flag -Force
 }

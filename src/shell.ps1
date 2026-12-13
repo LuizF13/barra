@@ -15,7 +15,7 @@ Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Networking.Connectivity.NetworkInformation, Windows.Networking.Connectivity, ContentType = WindowsRuntime]
 
 $out = [Console]::Out
-function Send([string]$type, [string]$json) { $out.WriteLine('{"type":"' + $type + '","data":' + $json + '}'); $out.Flush() }
+function Send([string]$type, [string]$json) { try { $out.WriteLine('{"type":"' + $type + '","data":' + $json + '}'); $out.Flush() } catch { Close-Bridge } }
 
 # ---------- Estado ----------
 $wantHidden = $false     # o app quer a barra do Windows escondida
@@ -166,9 +166,11 @@ while ($true) {
     if (Due 'work' 2000) { $wk = [BarraShell.Bar]::Work(); if (Changed 'work' $wk) { Send 'work' $wk } }
   } catch {}
 
-  # Espera até 100 ms por um comando.
-  if ($readTask.Wait(100)) {
-    $n = $readTask.Result
+  # Espera até 100 ms por um comando. Se a ligação com o app quebrar (ele caiu ou foi
+  # encerrado à força), devolve a barra do Windows e sai.
+  $got = $false
+  try { $got = $readTask.Wait(100); if ($got) { $n = $readTask.Result } } catch { Close-Bridge }
+  if ($got) {
     if ($n -le 0) { Close-Bridge }   # o app fechou (ou caiu): devolve a barra do Windows e sai
     $pending += [Text.Encoding]::UTF8.GetString($buf, 0, $n)
     $readTask = $stdin.ReadAsync($buf, 0, $buf.Length)

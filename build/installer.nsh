@@ -1,5 +1,7 @@
 ; Ao desinstalar: tira a Barra da inicialização do Windows e garante que a barra do Windows volte.
+; O comando do PowerShell vai codificado (-EncodedCommand) para o NSIS não confundir aspas e cifrões. Ele faz:
+;   ShowWindow(FindWindow('Shell_TrayWnd'), SW_SHOW)
 !macro customUnInstall
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "app.leve.barra"
-  nsExec::Exec 'powershell.exe -NoProfile -WindowStyle Hidden -Command "Add-Type -Name W -Namespace B -MemberDefinition ''[DllImport(\"user32.dll\")] public static extern System.IntPtr FindWindow(string c, string n); [DllImport(\"user32.dll\")] public static extern bool ShowWindow(System.IntPtr h, int c);''; [B.W]::ShowWindow([B.W]::FindWindow(''Shell_TrayWnd'', $null), 5)"'
+  nsExec::Exec 'powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand QQBkAGQALQBUAHkAcABlACAALQBOAGEAbQBlACAAVwAgAC0ATgBhAG0AZQBzAHAAYQBjAGUAIABCACAALQBNAGUAbQBiAGUAcgBEAGUAZgBpAG4AaQB0AGkAbwBuACAAJwBbAEQAbABsAEkAbQBwAG8AcgB0ACgAIgB1AHMAZQByADMAMgAuAGQAbABsACIAKQBdACAAcAB1AGIAbABpAGMAIABzAHQAYQB0AGkAYwAgAGUAeAB0AGUAcgBuACAAUwB5AHMAdABlAG0ALgBJAG4AdABQAHQAcgAgAEYAaQBuAGQAVwBpAG4AZABvAHcAKABzAHQAcgBpAG4AZwAgAGMALAAgAHMAdAByAGkAbgBnACAAbgApADsAIABbAEQAbABsAEkAbQBwAG8AcgB0ACgAIgB1AHMAZQByADMAMgAuAGQAbABsACIAKQBdACAAcAB1AGIAbABpAGMAIABzAHQAYQB0AGkAYwAgAGUAeAB0AGUAcgBuACAAYgBvAG8AbAAgAFMAaABvAHcAVwBpAG4AZABvAHcAKABTAHkAcwB0AGUAbQAuAEkAbgB0AFAAdAByACAAaAAsACAAaQBuAHQAIABjACkAOwAnADsAIABbAEIALgBXAF0AOgA6AFMAaABvAHcAVwBpAG4AZABvAHcAKABbAEIALgBXAF0AOgA6AEYAaQBuAGQAVwBpAG4AZABvAHcAKAAnAFMAaABlAGwAbABfAFQAcgBhAHkAVwBuAGQAJwAsACAAJABuAHUAbABsACkALAAgADUAKQA='
 !macroend

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+  <title>Barra — Configurações</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <div class="titlebar drag">
+    <div class="traffic no-drag">
+      <button class="light close" data-win="close" aria-label="Fechar"><span>×</span></button>
+      <button class="light min" data-win="minimize" aria-label="Minimizar"><span>−</span></button>
+      <button class="light max" disabled aria-hidden="true"><span>+</span></button>
+    </div>
+    <div class="winbtns no-drag">
+      <button data-win="minimize" aria-label="Minimizar" title="Minimizar"><i data-icon="minimize"></i></button>
+      <button data-win="close" class="close" aria-label="Fechar" title="Fechar"><i data-icon="winClose"></i></button>
+    </div>
+  </div>
+
+  <main class="scroller">
+    <div class="brand">
+      <img src="logo.png" alt="">
+      <div>
+        <strong>Barra</strong>
+        <small>App oficial do Leve · versão <span id="version">—</span></small>
+      </div>
+    </div>
+
+    <!-- Ligada / voltar para a barra do Windows -->
+    <section class="card hero" id="heroCard">
+      <div class="row">
+        <div class="label"><i data-icon="logo"></i><div><b>Usar a Barra</b><span id="enabledText">A Barra está no lugar da barra do Windows.</span></div></div>
+        <label class="switch"><input type="checkbox" id="enabled"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="undo"></i><div><b>Voltar para a barra do Windows</b><span>A barra do Windows volta na hora. A Barra fica esperando no ícone perto do relógio, para ligar de novo quando quiser.</span></div></div>
+        <button class="btn outline" id="backBtn">Voltar agora</button>
+      </div>
+    </section>
+
+    <!-- Vidro -->
+    <section class="card">
+      <h2>Estilo do vidro</h2>
+      <div class="styles" id="glass">
+        <button data-v="liquid"><span class="pv pv-liquid"></span><b>Vidro líquido</b><small>Refração nas bordas, como uma lente</small></button>
+        <button data-v="clear"><span class="pv pv-clear"></span><b>Vidro claro</b><small>Fosco e iluminado</small></button>
+        <button data-v="dark"><span class="pv pv-dark"></span><b>Vidro escuro</b><small>Fosco, elegante</small></button>
+        <button data-v="tinted"><span class="pv pv-tinted"></span><b>Colorido</b><small>Vidro com a sua cor</small></button>
+        <button data-v="solid"><span class="pv pv-solid"></span><b>Sólido</b><small>Sem transparência</small></button>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="palette"></i><div><b>Cor do vidro</b><span>A cor que tinge o vidro da barra.</span></div></div>
+        <div class="swatches" id="tint">
+          <button data-v="#ffffff" title="Branco"></button>
+          <button data-v="#101014" title="Grafite"></button>
+          <button data-v="#3b82f6" title="Azul"></button>
+          <button data-v="#8b5cf6" title="Roxo"></button>
+          <button data-v="#ec4899" title="Rosa"></button>
+          <button data-v="#f97316" title="Laranja"></button>
+          <button data-v="#22c55e" title="Verde"></button>
+          <label class="custom" title="Outra cor"><input type="color" id="tintCustom"></label>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="paint"></i><div><b>Intensidade da cor</b><span id="tintAmountText">Quanto da cor aparece no vidro.</span></div></div>
+        <input type="range" id="tintAmount" min="0" max="100" step="1">
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="waterdrops"></i><div><b>Desfoque</b><span>Quanto o que está atrás fica borrado.</span></div></div>
+        <input type="range" id="blur" min="0" max="40" step="1">
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="magic"></i><div><b>Refração</b><span>A borda do vidro "entorta" o fundo, como uma gota d'água.</span></div></div>
+        <input type="range" id="refraction" min="0" max="100" step="1">
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="star"></i><div><b>Brilho na borda</b><span>Uma linha de luz no contorno do vidro.</span></div></div>
+        <label class="switch"><input type="checkbox" id="shine"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="text"></i><div><b>Cor dos ícones e do texto</b><span>"Automática" escolhe claro ou escuro pelo papel de parede.</span></div></div>
+        <div class="seg" id="textColor">
+          <button data-v="auto">Automática</button>
+          <button data-v="light">Clara</button>
+          <button data-v="dark">Escura</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="lightning"></i><div><b>Cor de destaque</b><span>O marcador do app aberto, os controles e o dia de hoje.</span></div></div>
+        <div class="swatches" id="accent">
+          <button data-v="system" class="sys" title="A cor do Windows"></button>
+          <button data-v="#3b82f6" title="Azul"></button>
+          <button data-v="#22d3ee" title="Turquesa"></button>
+          <button data-v="#a855f7" title="Roxo"></button>
+          <button data-v="#ec4899" title="Rosa"></button>
+          <button data-v="#f97316" title="Laranja"></button>
+          <button data-v="#22c55e" title="Verde"></button>
+          <label class="custom" title="Outra cor"><input type="color" id="accentCustom"></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formato -->
+    <section class="card">
+      <h2>Formato e tamanho</h2>
+      <div class="row">
+        <div class="label"><i data-icon="display"></i><div><b>Formato</b><span>Uma faixa de ponta a ponta, como a do Windows, ou pílulas flutuando, como a doca do Mac.</span></div></div>
+        <div class="seg" id="mode">
+          <button data-v="full">Barra inteira</button>
+          <button data-v="dock">Doca flutuante</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="layout"></i><div><b>Alinhamento</b><span>Onde ficam o Iniciar e os apps.</span></div></div>
+        <div class="seg" id="align">
+          <button data-v="left">Esquerda</button>
+          <button data-v="center">Centro</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="sort"></i><div><b>Altura da barra</b><span id="heightText">48 pontos.</span></div></div>
+        <input type="range" id="height" min="36" max="80" step="1">
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="widgetAdd"></i><div><b>Tamanho dos ícones</b><span id="iconText">26 pontos.</span></div></div>
+        <input type="range" id="iconSize" min="16" max="48" step="1">
+      </div>
+      <div class="row dock-only">
+        <div class="label"><i data-icon="window"></i><div><b>Cantos da doca</b><span>De quadrados a totalmente redondos.</span></div></div>
+        <input type="range" id="radius" min="0" max="40" step="1">
+      </div>
+      <div class="row dock-only">
+        <div class="label"><i data-icon="up"></i><div><b>Distância da borda</b><span id="gapText">8 pontos.</span></div></div>
+        <input type="range" id="gap" min="0" max="40" step="1">
+      </div>
+      <div class="row dock-only">
+        <div class="label"><i data-icon="cursor"></i><div><b>Lupa nos ícones</b><span>Os ícones crescem quando o mouse passa por cima.</span></div></div>
+        <label class="switch"><input type="checkbox" id="magnify"><span class="track"></span></label>
+      </div>
+      <div class="row dock-only">
+        <div class="label"><i data-icon="eye"></i><div><b>Sombra</b><span>Uma sombra suave embaixo das pílulas.</span></div></div>
+        <label class="switch"><input type="checkbox" id="shadow"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="grid"></i><div><b>Botão Iniciar</b><span>O desenho do botão que abre o menu Iniciar.</span></div></div>
+        <div class="seg icons" id="startIcon">
+          <button data-v="windows" title="Quadradinhos"></button>
+          <button data-v="logo" title="Logo da Barra"></button>
+          <button data-v="grid" title="Grade"></button>
+          <button data-v="circle" title="Bolha"></button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="check"></i><div><b>Marcador de app aberto</b><span>A marquinha embaixo do ícone.</span></div></div>
+        <div class="seg" id="indicator">
+          <button data-v="line">Linha</button>
+          <button data-v="dot">Ponto</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editor de itens -->
+    <section class="card">
+      <h2>Itens da barra</h2>
+      <p class="hint">Arraste os itens para mudar de lugar (esquerda, centro ou direita). Clique no × para tirar. Clique num item de baixo para colocar na barra.</p>
+      <div class="editor" id="editor">
+        <div class="ez" data-zone="left"><small>Esquerda</small><div class="chips"></div></div>
+        <div class="ez" data-zone="center"><small>Centro</small><div class="chips"></div></div>
+        <div class="ez" data-zone="right"><small>Direita</small><div class="chips"></div></div>
+      </div>
+      <div class="avail-title">Para colocar na barra</div>
+      <div class="avail" id="avail"></div>
+    </section>
+
+    <!-- Widgets -->
+    <section class="card">
+      <h2>Widgets</h2>
+      <p class="hint">Pequenos "plugins" que mostram coisas úteis na barra. Clique neles na barra para abrir um painel com mais detalhes.</p>
+      <div class="widgets" id="widgets"></div>
+      <div class="row" id="cityRow">
+        <div class="label"><i data-icon="cloudSun"></i><div><b>Cidade do clima</b><span id="cityText">Escolha a cidade para o widget de clima.</span></div></div>
+        <div class="city">
+          <input type="text" id="city" placeholder="Digite a cidade" autocomplete="off" spellcheck="false">
+          <div class="results" id="cityResults"></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="clock"></i><div><b>Relógio</b><span>Mostrar a data embaixo da hora e os segundos.</span></div></div>
+        <div class="checks">
+          <label class="mini"><input type="checkbox" id="clockDate"> Data</label>
+          <label class="mini"><input type="checkbox" id="clockSeconds"> Segundos</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Apps fixados -->
+    <section class="card">
+      <h2>Apps fixados</h2>
+      <p class="hint">Arraste para mudar a ordem (também dá para arrastar direto na barra). Para fixar um app aberto, clique nele com o botão direito na barra.</p>
+      <div class="pins" id="pins"></div>
+      <div class="btnrow">
+        <button class="btn primary" id="addApp"><i data-icon="add"></i> Adicionar app</button>
+        <button class="btn outline" id="pickFile"><i data-icon="folder"></i> Escolher programa…</button>
+        <button class="btn outline" id="reimport"><i data-icon="restart"></i> Copiar da barra do Windows</button>
+      </div>
+      <div class="picker" id="picker" hidden>
+        <input type="text" id="pickerSearch" placeholder="Procurar app instalado…" autocomplete="off" spellcheck="false">
+        <div class="picker-list" id="pickerList"><div class="hint">Carregando a lista de apps…</div></div>
+      </div>
+    </section>
+
+    <!-- Sistema -->
+    <section class="card">
+      <h2>Sistema</h2>
+      <div class="row">
+        <div class="label"><i data-icon="game"></i><div><b>Sumir em jogos e tela cheia</b><span>Quando um jogo ou vídeo ocupa a tela toda, a barra some e volta depois.</span></div></div>
+        <label class="switch"><input type="checkbox" id="hideFullscreen"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="power"></i><div><b>Abrir junto com o Windows</b><span id="autoText">A Barra aparece sozinha quando você liga o PC.</span></div></div>
+        <label class="switch" id="autoSwitch"><input type="checkbox" id="autoStart"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="moonLine"></i><div><b>Modo escuro</b><span>Para esta janela de configurações.</span></div></div>
+        <div class="seg" id="appearance">
+          <button data-v="light">Claro</button>
+          <button data-v="dark">Escuro</button>
+          <button data-v="system">Do Windows</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="display"></i><div><b>Botões desta janela</b><span>Como no macOS (bolinhas) ou como no Windows (à direita).</span></div></div>
+        <div class="seg" id="winButtons">
+          <button data-v="mac">macOS</button>
+          <button data-v="windows">Windows</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="download"></i><div><b>Atualizações</b><span id="updText">Procurando…</span></div></div>
+        <button class="btn outline" id="updBtn">Procurar agora</button>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="restart"></i><div><b>Voltar ao visual padrão</b><span>Desfaz as mudanças de aparência e de itens. Os apps fixados e a cidade continuam.</span></div></div>
+        <button class="btn outline" id="resetBtn">Restaurar</button>
+      </div>
+      <div class="row">
+        <div class="label"><i data-icon="closeLine"></i><div><b>Sair da Barra</b><span>Fecha o app. A barra do Windows volta na hora.</span></div></div>
+        <button class="btn outline danger" id="quitBtn">Sair</button>
+      </div>
+    </section>
+
+    <p class="foot">A barra do Windows sempre volta quando a Barra fecha, mesmo se ela travar. Para abrir esta janela de novo, clique com o botão direito num espaço vazio da barra ou no botão Iniciar.</p>
+  </main>
+
+  <script src="icons.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>
