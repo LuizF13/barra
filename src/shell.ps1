@@ -21,6 +21,7 @@ function Send([string]$type, [string]$json) { try { $out.WriteLine('{"type":"' +
 $wantHidden = $false     # o app quer a barra do Windows escondida
 $reserve = -1            # pixels reservados embaixo (área de trabalho); -1 = não mexe
 $appPid = 0
+$barHwnd = ''            # janela da Barra (para conferir se ela está mesmo na tela)
 $mixerOn = $false
 $last = @{}
 $timers = @{}
@@ -108,7 +109,7 @@ function Run-Command([string]$line) {
   $a = if ($p.Count -gt 1) { $p[1] } else { '' }
   $b = if ($p.Count -gt 2) { $p[2] } else { '' }
   switch ($c) {
-    'own' { [BarraShell.Bar]::SetOwn($a); if ($b -match '^\d+$') { $script:appPid = [int64]$b } }
+    'own' { [BarraShell.Bar]::SetOwn($a); $script:barHwnd = ($a -split ',')[0]; $last['bar'] = ''; if ($b -match '^\d+$') { $script:appPid = [int64]$b } }
     'hide' {
       if ($a -eq '1') {
         if (-not $wantHidden) { Find-Chevron }
@@ -156,6 +157,8 @@ while ($true) {
   try {
     if (Due 'win' 200) { $w = [BarraShell.Bar]::Windows(); if (Changed 'win' $w) { Send 'windows' $w } }
     if (Due 'tray' 400) { Keep-Tray }
+    # A janela da Barra está mesmo na tela? O app só esconde a barra do Windows com ela à vista.
+    if ($barHwnd -and (Due 'bar' 500)) { $bs = [BarraShell.Bar]::BarState($barHwnd); if (Changed 'bar' $bs) { Send 'bar' $bs } }
     if (Due 'fs' 400) { $f = if ([BarraShell.Bar]::Fullscreen()) { 'true' } else { 'false' }; if (Changed 'fs' $f) { Send 'fs' $f } }
     if (Due 'vol' 300) { $v = [BarraShell.Bar]::Volume(); if (Changed 'vol' $v) { Send 'volume' $v } }
     if ($mixerOn -and (Due 'mix' 150)) { $m = [BarraShell.Bar]::Mixer($appPid); if (Changed 'mix' $m) { Send 'mixer' $m } }

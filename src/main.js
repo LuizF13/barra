@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog, systemPreferences } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog, systemPreferences, powerMonitor } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -80,6 +80,8 @@ function hwndOf(win) {
 sh.on('ready', () => {
   const h = barWin && !barWin.isDestroyed() ? hwndOf(barWin) : null;
   if (h) sh.send(`own ${h} ${process.pid}`);
+  vis.bar = null;          // a ponte (re)começou: espera ela conferir a janela de novo
+  sentHide = null;
   applyTaskbar(true);
   if (mixerOn) sh.send('mixer 1');
 });
@@ -108,19 +110,97 @@ sh.on('icon', (r) => {
   for (const fn of w.fns) fn(url);
 });
 
-// Esconde (ou devolve) a barra do Windows conforme a configuração.
+// ---------- Diário (para entender problemas depois): userData\barra-log.txt ----------
+function log(msg) {
+  try {
+    const f = path.join(app.getPath('userData'), 'barra-log.txt');
+    try { if (fs.statSync(f).size > 300000) fs.renameSync(f, f + '.old'); } catch { /* ainda não existe */ }
+    fs.appendFileSync(f, `${new Date().toISOString()} ${msg}\n`);
+  } catch { /* sem permissão */ }
+}
+
+// =====================================================================
+// A barra do Windows só fica escondida enquanto a Barra está MESMO na tela:
+//  - a ponte confere a janela a cada meio segundo (visível, não escondida pelo Windows, na área
+//    de trabalho virtual atual e dentro do monitor) e manda o evento 'bar';
+//  - a página manda um sinal de vida por segundo, depois de desenhar um quadro com os itens.
+// Se qualquer um falhar, a barra do Windows volta na hora e a Barra tenta se recuperar.
+// =====================================================================
+const vis = { bar: null, painted: false, aliveAt: 0 };
+let sentHide = null;     // último pedido mandado à ponte (true = esconder)
+function barShown() { return !!(vis.bar && vis.bar.ok && vis.painted && Date.now() - vis.aliveAt < 4000); }
+function isAway() { const c = config(); return c.hideFullscreen && state.fs; }
+
+// Esconde (ou devolve) a barra do Windows conforme a configuração e o estado da Barra.
 function applyTaskbar(force) {
   const cfg = config();
   // BARRA_NOHIDE (só no modo de teste): mostra a barra nova sem esconder a do Windows.
-  const want = cfg.enabled && barReady && !(DEV && process.env.BARRA_NOHIDE);
+  // Em jogos e vídeos em tela cheia a Barra some e a do Windows volta (fica por baixo do jogo).
+  const want = cfg.enabled && barReady && !isAway() && barShown() && !(DEV && process.env.BARRA_NOHIDE);
   if (want) {
-    writeFlag();
-    sh.send('reserve ' + reservePx());
-    sh.send('hide 1');
-  } else if (force || state.trayHidden) {
+    if (force || sentHide !== true) {
+      writeFlag();
+      sh.send('reserve ' + reservePx());
+      sh.send('hide 1');
+      sentHide = true;
+    }
+  } else if (force || state.trayHidden || sentHide !== false) {
+    if (sentHide === true) log(`devolvendo a barra do Windows: ${!cfg.enabled ? 'desligada' : isAway() ? 'tela cheia' : 'Barra fora da tela (' + whyHidden() + ')'}`);
     sh.send('hide 0');
+    sentHide = false;
   }
 }
+function whyHidden() {
+  if (!vis.bar) return 'sem notícia da janela';
+  if (!vis.bar.ok) return vis.bar.why || 'janela';
+  if (!vis.painted) return 'página não desenhou';
+  if (Date.now() - vis.aliveAt >= 4000) return 'página sem sinal de vida';
+  return '';
+}
+
+// Tenta trazer a Barra de volta (a barra do Windows já foi devolvida antes disto).
+let lastRecover = 0;
+function recoverBar() {
+  const cfg = config();
+  if (!cfg.enabled || !barReady || isAway() || quitting) return;
+  if (barShown()) return;
+  if (!vis.bar) return;    // a ponte ainda não conferiu a janela (acabou de abrir)
+  if (Date.now() - lastRecover < 3000) return;
+  lastRecover = Date.now();
+  const why = whyHidden();
+  log('recuperando a Barra: ' + why);
+  if (!barWin || barWin.isDestroyed()) { barReady = false; createBar(); return; }
+  const wc = barWin.webContents;
+  if (wc.isCrashed() || Date.now() - vis.aliveAt > 10000) { vis.painted = false; wc.reload(); return; }
+  if (vis.bar && !vis.bar.ok) {
+    // Em outra área de trabalho virtual ou escondida: esconder e mostrar traz para a área atual.
+    if (vis.bar.cur === 0 || vis.bar.cloaked) barWin.hide();
+    placeBar();
+    barWin.showInactive();
+    barWin.setAlwaysOnTop(true, 'screen-saver');
+    applyIgnore(true);
+  }
+  wc.invalidate();
+}
+setInterval(() => {
+  if (!barReady || quitting) return;
+  applyTaskbar();
+  if (!barShown()) recoverBar();
+}, 1000);
+
+sh.on('bar', (b) => {
+  const was = vis.bar && vis.bar.ok;
+  vis.bar = b && typeof b === 'object' ? b : null;
+  if (was && !(vis.bar && vis.bar.ok)) log('a janela da Barra saiu da tela: ' + (vis.bar ? vis.bar.why : '?'));
+  applyTaskbar();
+  if (!barShown()) recoverBar();
+});
+ipcMain.on('bar:alive', (e, painted) => {
+  if (!barWin || barWin.isDestroyed() || e.sender !== barWin.webContents) return;
+  vis.painted = !!painted;
+  vis.aliveAt = Date.now();
+  applyTaskbar();
+});
 function barSpace() { const c = config(); return c.mode === 'dock' ? c.height + c.gap : c.height; }
 function reservePx() { const d = screen.getPrimaryDisplay(); return Math.round(barSpace() * (d.scaleFactor || 1)); }
 
@@ -185,6 +265,9 @@ function createBar() {
     maximizable: false,
     fullscreenable: false,
     skipTaskbar: true,
+    // 'toolbar' = janela de ferramenta do Windows: aparece em TODAS as áreas de trabalho virtuais
+    // (sem isso, ao trocar de área a Barra sumia e a pessoa ficava sem barra nenhuma).
+    type: 'toolbar',
     hasShadow: false,
     focusable: false,          // clicar na barra não rouba o foco do app que você está usando
     alwaysOnTop: true,
@@ -222,6 +305,14 @@ function createBar() {
       setTimeout(() => applyTaskbar(), 250);
     }, 150);
   });
+  // Página caiu ou travou: a barra do Windows volta na hora e a página recarrega.
+  barWin.webContents.on('did-start-loading', () => { vis.painted = false; });
+  barWin.webContents.on('render-process-gone', (_e, d) => {
+    log('a página da Barra caiu: ' + (d && d.reason));
+    vis.painted = false; applyTaskbar();
+    setTimeout(() => { if (barWin && !barWin.isDestroyed()) barWin.webContents.reload(); }, 1000);
+  });
+  barWin.on('unresponsive', () => { log('a página da Barra travou'); vis.painted = false; applyTaskbar(); });
   barWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   barWin.webContents.on('will-navigate', (e) => e.preventDefault());
   barWin.on('close', (e) => { if (!quitting) e.preventDefault(); });
@@ -262,6 +353,7 @@ function applyFullscreen() {
   const cfg = config();
   const away = cfg.enabled && cfg.hideFullscreen && state.fs;
   clearTimeout(fsTimer);
+  applyTaskbar();
   if (away) {
     sendBar('away', true);
     fsTimer = setTimeout(() => { if (barWin.isVisible()) barWin.hide(); }, 300);
@@ -584,7 +676,18 @@ ipcMain.handle('update:check', safe(async () => { if (!updater) { setUpdate({ st
 ipcMain.on('update:install', () => { if (updater) updater.quitAndInstall(false, true); });
 
 // ---------- Início ----------
+// Placa de vídeo reiniciou, PC voltou da suspensão ou da tela de bloqueio: redesenha a Barra
+// (até ela confirmar que está desenhada, a barra do Windows fica à vista).
+app.on('child-process-gone', (_e, d) => {
+  if (!d || d.type !== 'GPU') return;
+  log('o processo de vídeo caiu: ' + d.reason);
+  vis.painted = false; applyTaskbar();
+  if (barWin && !barWin.isDestroyed()) barWin.webContents.invalidate();
+});
+
 app.whenReady().then(async () => {
+  for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => { log('evento do sistema: ' + ev); if (barWin && !barWin.isDestroyed()) barWin.webContents.invalidate(); });
+  log('Barra ' + app.getVersion() + ' abrindo');
   const cfg = config();
   if (app.isPackaged && !cfg.autoStartAsked) { applyAutoStart(true); store.setConfig({ autoStartAsked: true }); }
   startGuard();
@@ -601,6 +704,8 @@ app.whenReady().then(async () => {
   if (process.argv.includes('--settings') || (DEV && process.env.BARRA_SETTINGS_SHOT)) openSettings();
   apps.installedApps().catch(() => {}); // prepara a lista em segundo plano
   // Só no modo de teste: BARRA_QUIT_AFTER=ms fecha a Barra sozinha (pelo caminho normal de sair).
+  // Só no modo de teste: BARRA_CRASH_AFTER=ms derruba a página da barra (para testar a recuperação).
+  if (DEV && process.env.BARRA_CRASH_AFTER) setTimeout(() => { if (barWin && !barWin.isDestroyed()) barWin.webContents.forcefullyCrashRenderer(); }, Number(process.env.BARRA_CRASH_AFTER));
   if (DEV && process.env.BARRA_QUIT_AFTER) setTimeout(() => app.quit(), Number(process.env.BARRA_QUIT_AFTER));
 });
 

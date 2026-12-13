@@ -14,6 +14,12 @@ using System.Runtime.InteropServices;
 using System.Text;
 
 namespace BarraShell {
+  [ComImport, Guid("a5cd92ff-29be-454c-8d04-d82879fb3f1b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IVirtualDesktopManager {
+    [PreserveSig] int IsWindowOnCurrentVirtualDesktop(IntPtr h, out int on);
+    [PreserveSig] int GetWindowDesktopId(IntPtr h, out Guid id);
+    [PreserveSig] int MoveWindowToDesktop(IntPtr h, ref Guid id);
+  }
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
 
   static class N {
@@ -243,6 +249,34 @@ namespace BarraShell {
       foreach (var s in (list ?? "").Split(',')) { long v; if (long.TryParse(s, out v)) own.Add(v); }
     }
 
+    // A janela da Barra está mesmo na tela? (visível, não escondida pelo Windows, na área de
+    // trabalho virtual atual e dentro do monitor). A Barra só esconde a do Windows com tudo certo.
+    static IVirtualDesktopManager vdm;
+    public static string BarState(string hwnd) {
+      Init();
+      long v; if (!long.TryParse(hwnd ?? "", out v) || v == 0) return "{\"ok\":false,\"why\":\"sem janela\"}";
+      IntPtr h = new IntPtr(v);
+      if (!N.IsWindow(h)) return "{\"ok\":false,\"why\":\"janela fechada\"}";
+      bool vis = N.IsWindowVisible(h) && !N.IsIconic(h);
+      int cloaked = 0; try { N.DwmGetWindowAttribute(h, 14, out cloaked, 4); } catch { }
+      int cur = 1;
+      try {
+        if (vdm == null) vdm = (IVirtualDesktopManager)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("aa509086-5ca9-4c25-8f95-589d3c07b48a")));
+        int on; if (vdm.IsWindowOnCurrentVirtualDesktop(h, out on) == 0) cur = on;
+      } catch { vdm = null; }
+      RECT r; N.GetWindowRect(h, out r);
+      bool inside = false;
+      var mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO));
+      if (N.GetMonitorInfo(N.MonitorFromWindow(h, 2), ref mi)) {
+        var m = mi.rcMonitor;
+        // a parte de baixo da janela (onde a barra é desenhada) tem que cair dentro do monitor
+        inside = r.Right - r.Left > 100 && r.Bottom > m.Top + 20 && r.Bottom <= m.Bottom + 4 && r.Left < m.Right && r.Right > m.Left;
+      }
+      bool ok = vis && cloaked == 0 && cur != 0 && inside;
+      string why = !vis ? "invisivel" : cloaked != 0 ? "escondida pelo Windows (" + cloaked + ")" : cur == 0 ? "em outra area de trabalho" : !inside ? "fora da tela" : "";
+      return "{\"ok\":" + (ok ? "true" : "false") + ",\"why\":\"" + why + "\",\"vis\":" + (vis ? "true" : "false") + ",\"cloaked\":" + cloaked + ",\"cur\":" + cur + ",\"rect\":[" + r.Left + "," + r.Top + "," + r.Right + "," + r.Bottom + "]}";
+    }
+
     static string Cls(IntPtr h) { var sb = new StringBuilder(128); N.GetClassName(h, sb, 128); return sb.ToString(); }
 
     public static string Windows() {
@@ -366,8 +400,7 @@ namespace BarraShell {
     public static bool Fullscreen() {
       Init();
       try {
-        int st;
-        if (N.SHQueryUserNotificationState(out st) == 0 && (st == 3 || st == 4)) return true;
+        // (Sem SHQueryUserNotificationState: ele às vezes fica preso em "tela cheia" depois de um jogo.)
         IntPtr fg = N.GetForegroundWindow();
         if (fg == IntPtr.Zero || own.Contains(fg.ToInt64()) || !N.IsWindowVisible(fg)) return false;
         string c = Cls(fg);

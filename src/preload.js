@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('barra', {
   on,
   hit: (rects) => send('bar:hit', rects),
   focus: (v) => send('bar:focus', !!v),
+  alive: (painted) => send('bar:alive', !!painted),
   icon: (target) => invoke('icon:get', target),
   config: {
     get: () => invoke('config:get'),

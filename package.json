@@ -1,7 +1,7 @@
 {
   "name": "barra",
   "productName": "Barra",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Barra - uma barra de tarefas nova para o Windows 11: vidro líquido, tudo personalizável e widgets.",
   "main": "src/main.js",
   "author": "Leve",
@@ -17,10 +17,25 @@
     "appId": "app.leve.barra",
     "productName": "Barra",
     "copyright": "Leve",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["src/**/*", "renderer/**/*", "build/icon.png", "build/tray.png", "package.json"],
-    "asarUnpack": ["src/*.ps1", "src/*.cs"],
-    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "build/icon.png",
+      "build/tray.png",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/*.ps1",
+      "src/*.cs"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -28,13 +43,22 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Barra",
-      "installerLanguages": ["pt_BR"],
+      "installerLanguages": [
+        "pt_BR"
+      ],
       "language": "1046",
       "artifactName": "Barra-Setup-${version}.${ext}",
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh"
     },
-    "publish": [{ "provider": "github", "owner": "LuizF13", "repo": "barra", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "LuizF13",
+        "repo": "barra",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
     "electron-updater": "^6.8.11"

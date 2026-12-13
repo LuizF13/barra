@@ -475,6 +475,14 @@
   }
   setTimeout(revealOnce, 1500); // sem papel de parede (cor sólida) também aparece
 
+  // Sinal de vida: a cada segundo, depois de um quadro desenhado de verdade, conta ao app se a
+  // barra está montada e com tamanho. O app só esconde a barra do Windows com este sinal em dia.
+  setInterval(() => requestAnimationFrame(() => {
+    const r = bar.getBoundingClientRect();
+    const filled = [...bar.querySelectorAll('.zone')].some((z) => z.childElementCount > 0);
+    api.alive(revealed && r.height > 8 && r.width > 40 && filled);
+  }), 1000);
+
   api.config.get().then((r) => { if (r.ok) applyConfig(r.data); });
 
   // widgets.js chama isto quando termina de carregar (os itens dele ainda não existiam no primeiro desenho).
