@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+  <title>Barra</title>
+  <link rel="stylesheet" href="bar.css">
+</head>
+<body>
+  <svg id="filters" width="0" height="0" aria-hidden="true"><defs></defs></svg>
+  <div id="stage">
+    <div id="bar" class="intro">
+      <div class="zone" data-zone="left"></div>
+      <div class="zone" data-zone="center"></div>
+      <div class="zone" data-zone="right"></div>
+    </div>
+    <div id="pop" class="pop" hidden><div class="pop-body"></div></div>
+    <div id="tip" class="tip"></div>
+  </div>
+  <script src="icons.js"></script>
+  <script src="glass.js"></script>
+  <script src="bar.js"></script>
+  <script src="widgets.js"></script>
+</body>
+</html>
